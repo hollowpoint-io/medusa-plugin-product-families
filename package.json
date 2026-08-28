@@ -1,6 +1,7 @@
 {
   "name": "@hollowpoint-io/medusa-plugin-product-families",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "private": true,
   "description": "Product families and sibling-product selection for Medusa v2.",
   "author": "Billy Mahmood <https://hollowpoint.io>",
   "license": "MIT",
