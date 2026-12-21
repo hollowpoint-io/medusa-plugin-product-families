@@ -22,7 +22,12 @@ export async function GET(
   )
   const { q, status, limit, offset } = req.validatedQuery as ListQuery
   const filters: Record<string, unknown> = {}
-  if (q) filters.title = { $ilike: "%" + q + "%" }
+  if (q) {
+    filters.$or = [
+      { title: { $ilike: "%" + q + "%" } },
+      { handle: { $ilike: "%" + q + "%" } },
+    ]
+  }
   if (status) filters.status = status
 
   const [families, count] = await service.listAndCountProductRanges(filters, {

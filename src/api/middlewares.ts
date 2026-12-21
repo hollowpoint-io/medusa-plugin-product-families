@@ -25,6 +25,7 @@ export const SetProductFamilyMembersSchema = z.object({
     label: z.string().trim().nullable().optional(),
     position: z.number().int().min(0).optional(),
   })).max(5000),
+  expected_member_ids: z.array(z.string().trim().min(1)).max(5000).optional(),
 })
 export type SetProductFamilyMembersBody = z.infer<
   typeof SetProductFamilyMembersSchema

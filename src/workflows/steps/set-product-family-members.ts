@@ -1,4 +1,5 @@
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
+import { assertExpectedMemberIds } from "../../lib/member-preimage"
 import { normalizeProductFamilyMembers } from "../../lib/product-family-input"
 import { PRODUCT_FAMILIES_MODULE } from "../../modules/product-families"
 import type ProductFamiliesModuleService from "../../modules/product-families/service"
@@ -26,14 +27,20 @@ export const setProductFamilyMembersStep = createStep(
     const service = container.resolve<ProductFamiliesModuleService>(
       PRODUCT_FAMILIES_MODULE,
     )
-    await service.retrieveProductRange(input.family_id)
+    return service.withWriteLock(async (context) => {
+    await service.retrieveProductRange(input.family_id, {}, context)
 
     const desiredRows = normalizeProductFamilyMembers(input.members)
     const desired = new Map(desiredRows.map((row) => [row.product_id, row]))
     const existing = await service.listRangeMembers(
       { range_id: input.family_id },
-      { take: 5000 },
+      { take: 5000, order: { position: "ASC", product_id: "ASC" } },
+      context,
     ) as MemberRow[]
+    assertExpectedMemberIds(
+      existing.map((row) => row.product_id),
+      input.expected_member_ids,
+    )
     const existingByProduct = new Map(existing.map((row) => [row.product_id, row]))
     const stale = existing.filter((row) => !desired.has(row.product_id))
     const missingIds = [...desired.keys()].filter(
@@ -43,6 +50,7 @@ export const setProductFamilyMembersStep = createStep(
       ? await service.listRangeMembers(
           { product_id: missingIds },
           { take: 5000 },
+          context,
         ) as MemberRow[]
       : []
     const elsewhereByProduct = new Map(
@@ -52,7 +60,7 @@ export const setProductFamilyMembersStep = createStep(
     const createdIds: string[] = []
 
     if (stale.length) {
-      await service.deleteRangeMembers(stale.map((row) => row.id))
+      await service.deleteRangeMembers(stale.map((row) => row.id), context)
     }
 
     for (const productId of missingIds) {
@@ -65,14 +73,14 @@ export const setProductFamilyMembersStep = createStep(
           range_id: input.family_id,
           position: wanted.position,
           label: wanted.label,
-        }])
+        }], context)
       } else {
         const created = await service.createRangeMembers({
           range_id: input.family_id,
           product_id: productId,
           position: wanted.position,
           label: wanted.label,
-        })
+        }, context)
         createdIds.push(created.id)
       }
     }
@@ -86,7 +94,7 @@ export const setProductFamilyMembersStep = createStep(
           id: row.id,
           position: wanted.position,
           label: wanted.label,
-        }])
+        }], context)
       }
     }
 
@@ -100,6 +108,7 @@ export const setProductFamilyMembersStep = createStep(
       },
       { createdIds, previousRows },
     )
+    })
   },
   async (snapshot, { container }) => {
     if (!snapshot) return

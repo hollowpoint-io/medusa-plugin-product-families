@@ -14,6 +14,7 @@ export async function POST(
     input: {
       family_id: req.params.id,
       members: req.validatedBody.members,
+      expected_member_ids: req.validatedBody.expected_member_ids,
     },
   })
   invalidateProductFamilyCache()

@@ -10,6 +10,7 @@ export type ProductFamilyMemberInput = {
 export type SetProductFamilyMembersInput = {
   family_id: string
   members: ProductFamilyMemberInput[]
+  expected_member_ids?: string[]
 }
 
 export type UpsertProductFamilyInput = {

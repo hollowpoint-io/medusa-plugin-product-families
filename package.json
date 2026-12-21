@@ -1,8 +1,7 @@
 {
-  "name": "@hollowpoint-io/medusa-plugin-product-families",
-  "version": "0.1.2",
-  "private": true,
-  "description": "Product families and sibling-product selection for Medusa v2.",
+  "name": "@hollowpoint/medusa-plugin-product-families",
+  "version": "0.2.0",
+  "description": "Product families (Combined Listings) and sibling-product swatch selectors for Medusa v2.",
   "author": "Billy Mahmood <https://hollowpoint.io>",
   "license": "MIT",
   "homepage": "https://hollowpoint.io",
@@ -13,8 +12,14 @@
   "bugs": {
     "url": "https://github.com/hollowpoint-io/medusa-plugin-product-families/issues"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
-    ".medusa/server"
+    ".medusa/server",
+    "!.medusa/server/**/__tests__",
+    "!.medusa/server/**/*.spec.*",
+    "!.medusa/server/**/*.test.*"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -31,9 +36,11 @@
   "keywords": [
     "medusa",
     "medusa-plugin",
+    "medusa-plugin-integration",
     "medusa-v2",
     "product-families",
-    "combined-listings"
+    "combined-listings",
+    "swatches"
   ],
   "scripts": {
     "build": "medusa plugin:build",
@@ -41,7 +48,7 @@
     "lint": "medusa lint",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
     "leak-scan": "bash scripts/leak-scan.sh",
-    "prepublishOnly": "node -e \"console.error('Registry publication is disabled for this private Hollowpoint package'); process.exit(1)\""
+    "prepublishOnly": "medusa plugin:build"
   },
   "devDependencies": {
     "@medusajs/admin-sdk": "2.19.0",
@@ -74,12 +81,10 @@
   },
   "peerDependencies": {
     "@medusajs/admin-sdk": ">=2.17.0 <3",
-    "@medusajs/cli": ">=2.17.0 <3",
     "@medusajs/framework": ">=2.17.0 <3",
     "@medusajs/icons": ">=2.17.0 <3",
     "@medusajs/js-sdk": ">=2.17.0 <3",
     "@medusajs/medusa": ">=2.17.0 <3",
-    "@medusajs/test-utils": ">=2.17.0 <3",
     "@medusajs/ui": ">=4.0.0",
     "@tanstack/react-query": ">=5.0.0"
   },

@@ -1,88 +1,78 @@
-# @hollowpoint-io/medusa-plugin-product-families
+# @hollowpoint/medusa-plugin-product-families
 
-Product families for Medusa v2. Group sibling products into an ordered family
-and expose published members to storefront product selectors.
+Product families (**Combined Listings**) and sibling-product swatch selectors for [Medusa](https://medusajs.com) v2. Group sibling products (colours, flavours, editions, materials) into an ordered family so each SKU keeps its own SEO URL while shoppers switch between siblings directly on the product page.
 
-Authored by Billy Mahmood. Maintained by Hollowpoint. MIT licensed.
+Authored by Billy Mahmood. Maintained by [Hollowpoint](https://hollowpoint.io). MIT licensed.
 
-## Distribution
+## Install
 
-This is a private Hollowpoint source package. It is not published to a public
-registry. Its manifest has `private: true`, and `prepublishOnly` exits non-zero;
-CI verifies that a normal `npm publish` command is rejected. Do not bypass the
-guard with `npm publish --ignore-scripts`. Build the reviewed local tarball from
-a pinned commit or tag:
+```bash
+npm install @hollowpoint/medusa-plugin-product-families
+```
 
-    npm ci
-    npm run leak-scan
-    npm run lint
-    npm test
-    npm run build
-    npm pack --ignore-scripts
+```ts
+// medusa-config.ts
+module.exports = defineConfig({
+  plugins: [
+    "@hollowpoint/medusa-plugin-product-families",
+  ],
+})
+```
 
-Copy the resulting tarball into the target client's private repository, then
-install it from the backend. Keeping the artifact under `vendor/hollowpoint/`
-makes `npm ci` reproducible in that client's CI without exposing the source:
+Then run migrations:
 
-    cp hollowpoint-io-medusa-plugin-product-families-0.1.2.tgz \
-      <client-repo>/vendor/hollowpoint/
-    cd <client-repo>/apps/backend
-    npm install ../../vendor/hollowpoint/hollowpoint-io-medusa-plugin-product-families-0.1.2.tgz
+```bash
+npx medusa db:migrate
+```
 
-Register the plugin:
-
-    plugins: [
-      "@hollowpoint-io/medusa-plugin-product-families",
-    ]
-
-Apply its migration:
-
-    npx medusa db:migrate
-
-Built and tested against Medusa 2.19. Supported range: Medusa 2.17 to 2.x and
-Node 20.19+ or 22.12+.
-
-Do not install a GitHub source archive. Medusa consumes the compiled
-`.medusa/server` payload included in the reviewed tarball.
+Built and tested against Medusa `>=2.17 <3`.
 
 ## What you get
 
-- Product families Admin page for create, activate, draft, and delete actions.
-- Product detail widget for assigning or removing the current product.
-- GET /admin/product-families
-- POST /admin/product-families
-- GET, POST, DELETE /admin/product-families/:id
-- POST /admin/product-families/:id/members
-- GET /admin/products/:id/product-family
-- GET /store/products/:id/product-family
-
-All mutations use compensating Medusa workflows. A product can belong to one
-family at a time; assigning it elsewhere moves the existing membership.
+- **Admin page (`Product Families`)** — create, activate, draft, reorder, and delete product families
+- **Product detail widget** — assign or move the current product into a family directly from the Medusa Product page
+- **Optional RBAC synergy** — automatically honours `@hollowpoint/medusa-plugin-staff-permissions` when installed, and works out of the box with standard Medusa Admin auth when standalone
+- **Fail-soft storefront cache** — five-minute read-through cache with instant invalidation on Admin writes
+- **Compensating Medusa workflows** — every product belongs to at most one family at a time
 
 ## Storefront
 
-Use the configured Medusa SDK for the custom Store route:
+```ts
+const res = await fetch(
+  `${process.env.MEDUSA_BACKEND_URL}/store/products/${productId}/product-family`,
+  {
+    headers: {
+      "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY!,
+    },
+    next: { revalidate: 300 },
+  }
+)
+const { family, siblings } = await res.json()
+// family: { id, handle, title } | null
+// siblings: [{ id, handle, title, thumbnail, label, position }]
+```
 
-    const result = await sdk.client.fetch(
-      "/store/products/" + productId + "/product-family"
-    )
+Only active families and published products are returned.
 
-The response is:
+## API
 
-    {
-      family: { id, handle, title } | null,
-      siblings: [{ id, handle, title, thumbnail, label, position }]
-    }
-
-Only active families and published products appear. The plugin uses a
-five-minute fail-soft read-through cache; Admin writes invalidate the local
-instance immediately.
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/admin/product-families` | List families |
+| `POST` | `/admin/product-families` | Create family |
+| `GET` / `POST` / `DELETE` | `/admin/product-families/:id` | Retrieve, update, or delete family |
+| `POST` | `/admin/product-families/:id/members` | Set ordered sibling products and labels |
+| `GET` | `/admin/products/:id/product-family` | Get a product's family membership |
+| `GET` | `/store/products/:id/product-family` | Storefront sibling selector payload |
 
 ## Develop
 
-    npm install
-    npm run leak-scan
-    npm run lint
-    npm test
-    npm run build
-    npm pack --dry-run --ignore-scripts
+```bash
+npm install
+npm run leak-scan
+npm run lint
+npm test
+npm run build
+```
+
+Need Shopify Combined Listings migrated to Medusa v2? [Hollowpoint](https://hollowpoint.io) builds Medusa storefronts and migrations.
