@@ -27,7 +27,7 @@ export const setProductFamilyMembersStep = createStep(
     const service = container.resolve<ProductFamiliesModuleService>(
       PRODUCT_FAMILIES_MODULE,
     )
-    return service.withWriteLock(async (context) => {
+    const outcome = await service.withWriteLock(async (context) => {
     await service.retrieveProductRange(input.family_id, {}, context)
 
     const desiredRows = normalizeProductFamilyMembers(input.members)
@@ -98,17 +98,18 @@ export const setProductFamilyMembersStep = createStep(
       }
     }
 
-    return new StepResponse(
-      {
+    return {
+      result: {
         family_id: input.family_id,
         members: desiredRows.length,
         created: createdIds.length,
         removed: stale.length,
         moved: elsewhere.length,
       },
-      { createdIds, previousRows },
-    )
+      compensate: { createdIds, previousRows },
+    }
     })
+    return new StepResponse(outcome.result, outcome.compensate)
   },
   async (snapshot, { container }) => {
     if (!snapshot) return
